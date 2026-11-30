@@ -303,6 +303,26 @@ const Data = {
     const when = c.at ? `verified ${fmtDate(c.at)} (${relDays(c.days)})` : 'date unknown';
     return `<span class="${c.stale ? 'warn-t' : ''}">${short ? '' : 'Bottle cost '}<b>$${c.cost.toFixed(2)}</b>${c.perOz ? ` · $${c.perOz.toFixed(3)}/oz` : ''} · ${when}${c.stale ? ' · may be out of date' : ''}</span>`;
   },
+  /* sizes already used in a category (e.g. Whiskey: 375ml, 700ml, 750ml, 1L, 1.75L) */
+  standardSizes(category) {
+    const seen = new Map();
+    for (const p of this.s.products) if (p.category === category && p.size && !p.hidden) seen.set(norm(p.size), p.size);
+    return Array.from(seen.values()).sort((a, b) => sizeValue(a) - sizeValue(b));
+  },
+  /* the same product in other sizes, and the standard sizes it doesn't have yet */
+  sizeFamily(p) { return this.s.products.filter((x) => !x.hidden && x.category === p.category && x.brand === p.brand && x.name === p.name); },
+  missingSizes(p) {
+    const have = new Set(this.sizeFamily(p).map((x) => norm(x.size)));
+    return this.standardSizes(p.category).filter((sz) => !have.has(norm(sz)));
+  },
+  /* add a product in another standard size (returns the new or existing product) */
+  addSize(p, size) {
+    const existing = this.s.products.find((x) => x.category === p.category && x.brand === p.brand && x.name === p.name && norm(x.size) === norm(size));
+    if (existing) { existing.hidden = false; return existing; }
+    const q = { id: uid(), category: p.category, subcategory: p.subcategory || '', brand: p.brand, name: p.name, size };
+    this.s.products.push(q);
+    return q;
+  },
   brands() { return uniqSorted(this.s.products.map((p) => p.brand)); },
   productNames(brand) { return uniqSorted(this.s.products.filter((p) => !brand || p.brand === brand).map((p) => p.name)); },
   reps() { return sortBy(this.s.settings.reps || [], (r) => (r.house ? '0' : '1') + norm(r.name)); }, // house account first

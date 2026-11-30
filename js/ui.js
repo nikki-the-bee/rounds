@@ -85,7 +85,7 @@ function typedConfirm(word, msg, { ok = 'Confirm', title = 'Are you sure?' } = {
 }
 
 /* ---------- Product tree (Category > Subcategory > Brand > Product > Sizes) ---------- */
-function renderTree(products, leaf, { open = false, countFn } = {}) {
+function renderTree(products, leaf, { open = false, countFn, after } = {}) {
   const tree = new Map();
   for (const p of products) {
     const cat = p.category || 'Other', sub = p.subcategory || '', brand = p.brand || 'Other', name = p.name || '?';
@@ -114,7 +114,7 @@ function renderTree(products, leaf, { open = false, countFn } = {}) {
         h += `<details class="t-brand" ${o}><summary>${esc(brand)}${cnt(flat(names))}</summary>`;
         for (const name of keys(names)) {
           const ps = sortBy(names.get(name), (p) => sizeValue(p.size));
-          h += `<div class="t-prod"><div class="t-name">${esc(name)}</div><div class="t-sizes">${ps.map(leaf).join('')}</div></div>`;
+          h += `<div class="t-prod"><div class="t-name">${esc(name)}</div><div class="t-sizes">${ps.map(leaf).join('')}${after ? after(ps) : ''}</div></div>`;
         }
         h += '</details>';
       }

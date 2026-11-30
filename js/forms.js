@@ -161,6 +161,17 @@ const Forms = {
       { onClose: (v) => res(v || null), cls: ps.length > 4 ? 'tall' : '' });
     });
   },
+  /* pick one of the category's standard sizes to add for this product */
+  addSize(p) {
+    return new Promise((res) => {
+      const miss = Data.missingSizes(p), have = Data.sizeFamily(p).map((x) => x.size);
+      Modal.open(`${modalHead('Add a size')}<div class="modal-body">
+        <p style="margin-top:0"><b>${esc(p.name)}</b><br><span class="small muted">Has: ${esc(have.sort((a, b) => sizeValue(a) - sizeValue(b)).join(', '))}</span></p>
+        ${miss.length ? `<div class="label">Add which size?</div><div class="chips">${miss.map((sz) => `<button class="chip" data-act="modalResolve" data-val="${esc(sz)}">${esc(sz)}</button>`).join('')}</div>
+          <p class="hint" style="margin-top:12px">Only sizes already used for ${esc(p.category)} are offered.</p>` : `<p class="muted">It already has every standard ${esc(p.category)} size.</p>`}
+        </div>`, { onClose: (v) => res(v || null) });
+    });
+  },
   opp(o) {
     const p = Data.product(o.productId);
     const body = `<p style="margin:0 0 14px"><b>${esc(Data.productLabel(p, true))}</b><br><span class="muted small">${esc(Data.account(o.accountId)?.name || '')} · pitching since ${fmtDate(o.createdAt)}</span></p>
@@ -238,7 +249,8 @@ const Forms = {
       <div class="label">Bottle cost</div>
       <div class="small" style="margin-bottom:6px">${Data.costLine(p, { short: true }) || '<span class="muted">No saved price yet.</span>'}</div>
       ${(p.costHistory || []).length ? `<div class="small muted" style="margin-bottom:6px">Earlier: ${p.costHistory.slice(0, 3).map((h) => `$${Number(h.cost).toFixed(2)}${h.at ? ` (${fmtDate(h.at)})` : ''}`).join(' · ')}</div>` : ''}
-      <button class="btn small" style="margin-bottom:14px" data-act="calcProduct" data-id="${p.id}">${p.cost > 0 ? 'Update or verify price' : 'Add price'} in calculator</button>
+      <div class="chips" style="margin-bottom:14px"><button class="btn small" data-act="calcProduct" data-id="${p.id}">${p.cost > 0 ? 'Update or verify price' : 'Add price'} in calculator</button>
+      ${Data.missingSizes(p).length ? `<button class="btn small" data-act="addSize" data-id="${p.id}">${icon('plus')} Add another size</button>` : ''}</div>
       <div class="label">Carried at ${plural(rows.length, 'account')}</div>
       ${rows.length ? `<div class="list">${rows.join('')}</div>` : '<p class="muted small">Not carried anywhere yet.</p>'}
       ${pitching.length ? `<div class="label">Pitching at</div><div class="list">${pitching.map((a) => `<div class="row" data-act="go" data-href="#/account/${a.id}"><div class="row-main"><div class="row-title">${esc(a.name)}</div></div></div>`).join('')}</div>` : ''}

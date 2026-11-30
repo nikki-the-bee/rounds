@@ -461,7 +461,8 @@ const Pages = {
     if (ws.length) list = list.filter((p) => matchesAll([p.category, p.subcategory, p.brand, p.name, p.size].join(' '), ws));
     if (!list.length) return '<div class="empty">No matching products</div>';
     return renderTree(list, (p) => `<button class="size-chip" data-act="productInfo" data-id="${p.id}">${esc(p.size || 'Any size')}${p.cost > 0 ? ` <span class="price ${Data.costInfo(p).stale ? 'warn-t' : ''}">$${p.cost.toFixed(2)}</span>` : ''}${p.discontinued ? ' <small>disc.</small>' : ''}<span class="n ${carried[p.id] ? 'has' : ''}">${carried[p.id] || 0}</span></button>`,
-      { open: ws.length > 0 && list.length <= 60, countFn: (ps) => ps.reduce((n, p) => n + (carried[p.id] ? 1 : 0), 0) });
+      { open: ws.length > 0 && list.length <= 60, countFn: (ps) => ps.reduce((n, p) => n + (carried[p.id] ? 1 : 0), 0),
+        after: (ps) => (Data.missingSizes(ps[0]).length ? `<button class="size-chip add-size" data-act="addSize" data-id="${ps[0].id}" aria-label="Add a size">${icon('plus')} Size</button>` : '') });
   },
 
   /* ====================== MORE ====================== */
@@ -548,7 +549,9 @@ const Pages = {
     const sib = p ? Tools.siblings(p) : null;
     const sizeBtn = ([ml, label]) => {
       const off = sib && !sib.has(ml);
-      return `<button class="chip ${Number(t.ml) === ml && !off ? 'on' : ''}" data-act="toolSize" data-ml="${ml}" ${off ? 'disabled title="Not in your product list"' : ''}>${label}</button>`;
+      const addable = off && Data.standardSizes(p.category).some((sz) => Math.round(sizeValue(sz)) === ml);
+      if (off && !addable) return `<button class="chip" disabled title="Not a standard ${esc(p.category)} size">${label}</button>`;
+      return `<button class="chip ${Number(t.ml) === ml && !off ? 'on' : ''} ${off ? 'missing' : ''}" data-act="toolSize" data-ml="${ml}" ${off ? `title="Not in your product list yet: tap to add it"` : ''}>${off ? '+ ' : ''}${label}</button>`;
     };
     const sizes = [750, 1000, 1750].map((ml) => TOOL_SIZES.find(([m]) => m === ml));
     if (sib) for (const [ml, x] of sib) if (!sizes.some(([m]) => m === ml)) sizes.push([ml, x.size]);

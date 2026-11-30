@@ -371,10 +371,16 @@ const ACT = {
   backupNow() { IO.backup(); },
   exportSheet() { IO.exportSheet(); },
   exportVisits() { Forms.exportVisits(); },
-  toolSize(el) {
+  async toolSize(el) {
     const ml = Number(el.dataset.ml), p = Tools.product();
     if (p) { // switch to the same product in that size, with its own saved price (or a blank cost to fill in)
-      const q = Tools.siblings(p).get(ml); if (!q) return;
+      let q = Tools.siblings(p).get(ml);
+      if (!q) { // not in the product list yet: offer to add it
+        const label = TOOL_SIZES.find(([m]) => m === ml)?.[1] || ml + 'ml';
+        if (!(await confirmBox(`Add ${p.name} ${label} to your product list?`, { ok: 'Add it', title: 'Add this size?' }))) return;
+        q = Data.addSize(p, label); commit();
+        Toast.show(`Added ${Data.productLabel(q)}`);
+      }
       if (q.id !== p.id) { Tools.set({ productId: q.id, ml, cost: q.cost > 0 ? q.cost.toFixed(2) : '' }); App.refresh(); }
       return;
     }
@@ -386,6 +392,13 @@ const ACT = {
     const p = id && Data.product(id); if (!p) return;
     Tools.set({ productId: p.id, ml: Tools.ml(p) || Tools.get().ml, cost: p.cost > 0 ? p.cost.toFixed(2) : Tools.get().cost });
     App.refresh();
+  },
+  async addSize(el) {
+    const p = Data.product(el.dataset.id); if (!p) return;
+    const size = await Forms.addSize(p); if (!size) return;
+    const q = Data.addSize(p, size);
+    commit();
+    Toast.show(`Added ${Data.productLabel(q)} to your product list`);
   },
   toolClearProduct() { Tools.set({ productId: '' }); App.refresh(); },
   toolSavePrice() {
