@@ -373,8 +373,12 @@ const ACT = {
   exportVisits() { Forms.exportVisits(); },
   toolSize(el) {
     const ml = Number(el.dataset.ml), p = Tools.product();
+    if (p) { // switch to the same product in that size, with its own saved price (or a blank cost to fill in)
+      const q = Tools.siblings(p).get(ml); if (!q) return;
+      if (q.id !== p.id) { Tools.set({ productId: q.id, ml, cost: q.cost > 0 ? q.cost.toFixed(2) : '' }); App.refresh(); }
+      return;
+    }
     Tools.set({ ml });
-    if (p && Tools.ml(p) !== ml) { Tools.set({ productId: '' }); App.refresh(); return; } // a different size isn't that product any more
     $$('[data-act=toolSize]').forEach((b) => b.classList.toggle('on', b === el)); Tools.refresh();
   },
   async toolPickProduct() {
@@ -486,6 +490,12 @@ const Tools = {
   get() { let t = {}; try { t = JSON.parse(localStorage.getItem(this.KEY) || '{}'); } catch {} return { cost: '', ml: 1000, pct: 20, productId: '', ...t }; },
   product() { const id = this.get().productId; return id ? Data.product(id) : null; },
   ml(p) { const v = sizeValue(p?.size); return v > 0 && v < 99999 ? Math.round(v) : 0; },
+  /* the same product in each size it comes in: Map(ml -> product) */
+  siblings(p) {
+    const m = new Map();
+    for (const x of Data.liveProducts(new Set([p.id]))) if (x.brand === p.brand && x.name === p.name && x.category === p.category && this.ml(x)) m.set(this.ml(x), x);
+    return m;
+  },
   set(p) { try { localStorage.setItem(this.KEY, JSON.stringify({ ...this.get(), ...p })); } catch {} },
   pct() { const p = parseFloat(String(this.get().pct).replace(',', '.')); return p > 0 && p < 100 ? p : 0; },
   calc() {

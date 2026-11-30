@@ -326,3 +326,4 @@ details.glance>summary::-webkit-details-marker{display:none}
 details.glance>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 6px;transition:transform .15s}
 details.glance[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 details.glance[open] .glance-hint{display:none}
+.chip:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}

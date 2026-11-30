@@ -544,9 +544,15 @@ const Pages = {
   /* ====================== TOOLS ====================== */
   toolInputs(withPct) {
     const t = Tools.get(), p = Tools.product();
-    const sizeBtn = ([ml, label]) => `<button class="chip ${Number(t.ml) === ml ? 'on' : ''}" data-act="toolSize" data-ml="${ml}">${label}</button>`;
+    // with a product linked, each size button is that product's bottle in that size (greyed out if it doesn't come in it)
+    const sib = p ? Tools.siblings(p) : null;
+    const sizeBtn = ([ml, label]) => {
+      const off = sib && !sib.has(ml);
+      return `<button class="chip ${Number(t.ml) === ml && !off ? 'on' : ''}" data-act="toolSize" data-ml="${ml}" ${off ? 'disabled title="Not in your product list"' : ''}>${label}</button>`;
+    };
     const sizes = [750, 1000, 1750].map((ml) => TOOL_SIZES.find(([m]) => m === ml));
-    if (p && !sizes.some(([m]) => m === Tools.ml(p))) sizes.push([Tools.ml(p), p.size]);
+    if (sib) for (const [ml, x] of sib) if (!sizes.some(([m]) => m === ml)) sizes.push([ml, x.size]);
+    sizes.sort((x, y) => x[0] - y[0]);
     return `<div class="card">
       <div class="field"><span>Product (optional)</span>
         ${p ? `<div style="display:flex;gap:6px"><button class="picker-btn" style="flex:1" data-act="toolPickProduct">${esc(Data.productLabel(p, true))}</button><button class="icon-btn" data-act="toolClearProduct" aria-label="Unlink product">${icon('x')}</button></div>
